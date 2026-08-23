@@ -606,6 +606,25 @@ async function verifyReconnectAfterClearDoesNotRestoreHistory() {
   await stopTestServer(io);
 }
 
+async function verifyPingLatencyAcksImmediately() {
+  console.log('\n--- command:ping:latency acks so the client can measure round-trip time ---');
+  const { io, port } = await startTestServer();
+
+  const client = ioClient(`http://localhost:${port}`);
+  await waitForEvent(client, 'connect');
+
+  const sentAt = Date.now();
+  const ackReceivedAt = await new Promise((resolve) => {
+    client.emit('ping:latency', () => resolve(Date.now()));
+  });
+
+  assert(ackReceivedAt >= sentAt, '23. ping:latency ack is received (round trip completes)');
+  assert(ackReceivedAt - sentAt < 1000, '23. Round trip on localhost is fast (well under 1s)');
+
+  client.close();
+  await stopTestServer(io);
+}
+
 async function run() {
   await verifyConnectionLifecycle();
   await verifyCommandStartSuccess();
@@ -624,6 +643,7 @@ async function run() {
   await verifyClearHistoryDoesNotAffectActiveCommand();
   await verifyReconnectAfterClearDoesNotRestoreHistory();
   await verifyFailedCommandBroadcastsUpdateAndHistory();
+  await verifyPingLatencyAcksImmediately();
 
   console.log('\nVerification complete.');
 }

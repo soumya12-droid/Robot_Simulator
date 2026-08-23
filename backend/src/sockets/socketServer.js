@@ -41,6 +41,15 @@ export function initSocketServer(httpServer, corsOrigin, commandManager) {
       }
     });
 
+    // Lightweight round-trip latency probe: the client stamps its own send
+    // time and measures elapsed time on ack receipt, so no clock sync or
+    // payload is needed here — just ack immediately.
+    socket.on('ping:latency', (ack) => {
+      if (typeof ack === 'function') {
+        ack();
+      }
+    });
+
     socket.on('disconnect', () => {
       console.log(`[socket] client disconnected: ${socket.id}`);
     });

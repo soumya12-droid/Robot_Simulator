@@ -40,6 +40,10 @@ export const useRobotStore = create((set) => ({
   // COMPLETED/CANCELLED) receipt — distinct from robot.lastUpdated, which
   // changes on every telemetry tick.
   lastCommandUpdateAt: null,
+  // Real measured Socket.IO round-trip time in ms (see sockets/socketClient.js
+  // ping:latency probe) — null until the first measurement completes, and
+  // reset to null on disconnect. Never a fabricated/placeholder number.
+  connectionLatencyMs: null,
 
   setRobotTelemetry: (telemetry) => set({ robot: telemetry }),
   setCommand: (command) =>
@@ -60,4 +64,5 @@ export const useRobotStore = create((set) => ({
   // optimistically.
   clearCommandHistory: (commandHistory) => set({ commandHistory }),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
+  setConnectionLatencyMs: (connectionLatencyMs) => set({ connectionLatencyMs }),
 }));

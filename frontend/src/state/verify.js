@@ -33,6 +33,7 @@ function run() {
   assert(initial.connectionStatus === 'DISCONNECTED', "frontend connectionStatus starts 'DISCONNECTED'");
   assert(initial.lastCommandUpdateAt === null, 'lastCommandUpdateAt starts null');
   assert(Array.isArray(initial.commandHistory) && initial.commandHistory.length === 0, 'commandHistory starts as an empty array');
+  assert(initial.connectionLatencyMs === null, 'connectionLatencyMs starts null (no fabricated default)');
 
   console.log('\n2. Telemetry update');
   const telemetry = {
@@ -137,6 +138,12 @@ function run() {
     afterExtraTelemetry.lastCommandUpdateAt === lastCommandUpdateAtBefore,
     'lastCommandUpdateAt does not change from a telemetry-only update',
   );
+
+  console.log('\n3e. setConnectionLatencyMs() sets/resets the real measured latency');
+  useRobotStore.getState().setConnectionLatencyMs(37);
+  assert(useRobotStore.getState().connectionLatencyMs === 37, 'connectionLatencyMs reflects a real measurement');
+  useRobotStore.getState().setConnectionLatencyMs(null);
+  assert(useRobotStore.getState().connectionLatencyMs === null, 'connectionLatencyMs resets to null (e.g. on disconnect)');
 
   console.log('\n4. Connection status update');
   useRobotStore.getState().setConnectionStatus('CONNECTED');

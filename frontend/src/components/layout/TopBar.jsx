@@ -19,8 +19,15 @@ function useLiveClock() {
   return time;
 }
 
-export function TopBar({ latencyMs = 42, robotName = 'SOLAR-BOT 01' }) {
+// No fallback number — until the first real ping:latency measurement lands
+// (or after a disconnect resets it), there is nothing honest to show.
+function formatLatency(connectionLatencyMs) {
+  return connectionLatencyMs === null ? '—' : `${connectionLatencyMs} ms`;
+}
+
+export function TopBar({ robotName = 'SOLAR-BOT 01' }) {
   const connectionStatus = useRobotStore((state) => state.connectionStatus);
+  const connectionLatencyMs = useRobotStore((state) => state.connectionLatencyMs);
   const time = useLiveClock();
   const isConnected = connectionStatus === 'CONNECTED';
 
@@ -40,7 +47,7 @@ export function TopBar({ latencyMs = 42, robotName = 'SOLAR-BOT 01' }) {
         />
         <div className={styles.connection}>
           <span className={styles.statusText}>{connectionStatus}</span>
-          <span className={styles.latency}>Latency: {latencyMs} ms</span>
+          <span className={styles.latency}>Latency: {formatLatency(connectionLatencyMs)}</span>
         </div>
       </div>
 

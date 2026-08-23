@@ -6,8 +6,22 @@ import { useRobotStore } from '../../state/robotStore.js';
 import styles from './SystemStatusPanel.module.css';
 import { HamburgerIcon, CloseIcon } from './icons.jsx';
 
-const LATENCY_MS_PLACEHOLDER = 42;
-const PACKET_LOSS_PLACEHOLDER = '0%';
+// No fallback numbers — see formatLatency/formatFailureRate below for what
+// gets shown before a real measurement/history exists.
+function formatLatency(connectionLatencyMs) {
+  return connectionLatencyMs === null ? '—' : `${connectionLatencyMs} ms`;
+}
+
+// Real command-failure rate derived from actual command history (FAILED /
+// total), not a simulated packet-loss stat — see CommandActivityPanel for
+// where FAILED commands come from.
+function formatFailureRate(commandHistory) {
+  if (commandHistory.length === 0) {
+    return '—';
+  }
+  const failedCount = commandHistory.filter((command) => command.status === 'FAILED').length;
+  return `${((failedCount / commandHistory.length) * 100).toFixed(1)}%`;
+}
 
 function formatSpeed(speed) {
   return `${(speed ?? 0).toFixed(2)} m/s`;
@@ -31,6 +45,8 @@ function formatLastUpdate(timestamp) {
 export function SystemStatusPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const connectionStatus = useRobotStore((state) => state.connectionStatus);
+  const connectionLatencyMs = useRobotStore((state) => state.connectionLatencyMs);
+  const commandHistory = useRobotStore((state) => state.commandHistory);
   const robot = useRobotStore((state) => state.robot);
   const command = useRobotStore((state) => state.command);
   // Latest command:update receipt — distinct from robot.lastUpdated, which
@@ -77,11 +93,11 @@ export function SystemStatusPanel() {
             </div>
             <div className={styles.row}>
               <span className={styles.rowLabel}>Latency</span>
-              <span className={styles.rowValue}>{LATENCY_MS_PLACEHOLDER} ms</span>
+              <span className={styles.rowValue}>{formatLatency(connectionLatencyMs)}</span>
             </div>
             <div className={styles.row}>
-              <span className={styles.rowLabel}>Packet Loss</span>
-              <span className={styles.rowValue}>{PACKET_LOSS_PLACEHOLDER}</span>
+              <span className={styles.rowLabel}>Command Failure Rate</span>
+              <span className={styles.rowValue}>{formatFailureRate(commandHistory)}</span>
             </div>
 
             <span className={styles.sectionTitle}>ROBOT STATUS</span>

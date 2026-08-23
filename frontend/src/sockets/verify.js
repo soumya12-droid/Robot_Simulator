@@ -565,6 +565,69 @@ async function verifyClearCommandHistoryEmitsRequest() {
   await stopTestServer(io);
 }
 
+async function verifyConnectMeasuresRealLatency() {
+  console.log('\n--- 14. Connecting triggers a real ping:latency round trip, stored as a real number ---');
+  const { io, port } = await startTestServer();
+
+  let pingsReceived = 0;
+  io.on('connection', (socket) => {
+    socket.on('ping:latency', (ack) => {
+      pingsReceived += 1;
+      if (typeof ack === 'function') ack();
+    });
+  });
+
+  useRobotStore.getState().setConnectionLatencyMs(null);
+  const client = createRobotSocketClient(`http://localhost:${port}`);
+  const connectedPromise = waitForEvent(client.socket, 'connect');
+  client.connect();
+  await connectedPromise;
+  await wait(80);
+
+  assert(pingsReceived >= 1, 'The client actually emits ping:latency to the backend on connect');
+  const state = useRobotStore.getState();
+  assert(
+    typeof state.connectionLatencyMs === 'number' && state.connectionLatencyMs >= 0,
+    'connectionLatencyMs becomes a real measured number (not a placeholder) after connecting',
+  );
+
+  client.disconnect();
+  await stopTestServer(io);
+}
+
+async function verifyDisconnectResetsLatencyToNull() {
+  console.log('\n--- 15. Disconnecting resets connectionLatencyMs to null (no stale/fake value survives) ---');
+  const { io, port } = await startTestServer();
+  io.on('connection', (socket) => {
+    socket.on('ping:latency', (ack) => {
+      if (typeof ack === 'function') ack();
+    });
+  });
+
+  const client = createRobotSocketClient(`http://localhost:${port}`);
+  const connectedPromise = waitForEvent(client.socket, 'connect');
+  client.connect();
+  await connectedPromise;
+  await wait(80);
+
+  assert(
+    typeof useRobotStore.getState().connectionLatencyMs === 'number',
+    'Sanity: connectionLatencyMs is a real number while connected',
+  );
+
+  const disconnectedPromise = waitForEvent(client.socket, 'disconnect');
+  client.disconnect();
+  await disconnectedPromise;
+  await wait(20);
+
+  assert(
+    useRobotStore.getState().connectionLatencyMs === null,
+    'connectionLatencyMs resets to null on disconnect instead of showing a stale/fake reading',
+  );
+
+  await stopTestServer(io);
+}
+
 async function run() {
   await verifyConnectedWithoutTelemetryIsNotConnected();
   await verifyTelemetryMakesConnected();
@@ -581,6 +644,8 @@ async function run() {
   await verifyFailedCommandFlowsIntoStore();
   await verifyClearCommandHistoryUpdatesStoreFromAck();
   await verifyClearCommandHistoryEmitsRequest();
+  await verifyConnectMeasuresRealLatency();
+  await verifyDisconnectResetsLatencyToNull();
 
   console.log('\nVerification complete.');
 }

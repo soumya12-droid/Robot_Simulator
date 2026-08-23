@@ -10,9 +10,15 @@ import { useRobotStore } from '../state/robotStore.js';
 // telemetry ticks must not immediately read as DISCONNECTED either.
 const TELEMETRY_TIMEOUT_MS = 1000;
 
+// How often to re-measure round-trip latency while connected. This is a
+// real client-timestamped ack round trip (see backend's ping:latency
+// handler), not a fabricated/placeholder number.
+const LATENCY_PING_INTERVAL_MS = 3000;
+
 export function createRobotSocketClient(url, options = {}) {
   const socket = io(url, { autoConnect: false, ...options });
   let telemetryTimeoutId = null;
+  let latencyIntervalId = null;
 
   const clearTelemetryTimeout = () => {
     if (telemetryTimeoutId !== null) {
@@ -28,9 +34,31 @@ export function createRobotSocketClient(url, options = {}) {
     }, TELEMETRY_TIMEOUT_MS);
   };
 
+  const measureLatency = () => {
+    const sentAt = Date.now();
+    socket.emit('ping:latency', () => {
+      useRobotStore.getState().setConnectionLatencyMs(Date.now() - sentAt);
+    });
+  };
+
+  const stopLatencyProbe = () => {
+    if (latencyIntervalId !== null) {
+      clearInterval(latencyIntervalId);
+      latencyIntervalId = null;
+    }
+  };
+
+  socket.on('connect', () => {
+    measureLatency();
+    stopLatencyProbe();
+    latencyIntervalId = setInterval(measureLatency, LATENCY_PING_INTERVAL_MS);
+  });
+
   socket.on('disconnect', () => {
     clearTelemetryTimeout();
+    stopLatencyProbe();
     useRobotStore.getState().setConnectionStatus('DISCONNECTED');
+    useRobotStore.getState().setConnectionLatencyMs(null);
   });
 
   socket.on('robot:telemetry', (telemetry) => {
