@@ -1,0 +1,139 @@
+/* Colors mirror frontend/src/styles/theme.js / TopBar.module.css /
+   ControlPanel.module.css. Layout mirrors TopBar: an outer container inset
+   with padding, whose direct children are spread with space-between rather
+   than packed to one side. Sizing is scaled 1.4x from the original compact
+   pass, matching TopBar. */
+.strip {
+  --bg: #14110f;
+  --border: #2c2621;
+  --accent: #e08a2c;
+  --text: #f2ece2;
+  --text-muted: #9c8f80;
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: stretch;
+  height: 78px;
+  padding: 0 28px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+
+.sections {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  justify-content: space-between;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sections::-webkit-scrollbar {
+  display: none;
+}
+
+.section {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  width: 22px;
+  height: 22px;
+}
+
+.textGroup {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.value {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.separator {
+  flex-shrink: 0;
+  width: 1px;
+  margin: 17px 0;
+  background: var(--border);
+}
+
+.expandButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 45px;
+  height: 45px;
+  align-self: center;
+  margin-left: 22px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.expandButton:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.expandIcon {
+  width: 22px;
+  height: 22px;
+}
+
+@media (max-width: 700px) {
+  .strip {
+    padding: 0 17px;
+  }
+
+  .label {
+    font-size: 13px;
+  }
+
+  .value {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .strip {
+    height: 67px;
+    padding: 0 14px;
+  }
+
+  .section {
+    gap: 8px;
+  }
+}

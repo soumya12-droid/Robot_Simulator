@@ -1,0 +1,104 @@
+/* Colors mirror frontend/src/styles/theme.js / TopBar.module.css.
+   Arrow buttons are 1.5x the original 44px (66px); the center STOP button
+   is doubled (88px). Grid tracks are sized per-axis so each button centers
+   cleanly within its cell regardless of the track being wider/taller than
+   the button itself (arrow rows/columns stay 66px, the middle stays 88px). */
+.floatingWrapper {
+  --bg: #14110f;
+  --border: #2c2621;
+  --accent: #e08a2c;
+  --text-muted: #9c8f80;
+
+  position: fixed;
+  right: 24px;
+  /* Telemetry strip is 78px tall (+1px border) — sit above it with a gap. */
+  bottom: 102px;
+  z-index: 10;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: 66px 88px 66px;
+  grid-template-rows: 66px 88px 66px;
+  grid-template-areas:
+    '.       forward .'
+    'left    stop    right'
+    '.       backward .';
+  justify-items: center;
+  align-items: center;
+  gap: 9px;
+  padding: 15px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  background: #1c1712;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
+.buttonActive {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #14110f;
+}
+
+.arrowIcon {
+  width: 30px;
+  height: 30px;
+}
+
+.forward {
+  grid-area: forward;
+}
+
+.backward {
+  grid-area: backward;
+}
+
+.left {
+  grid-area: left;
+}
+
+.right {
+  grid-area: right;
+}
+
+.stopButton {
+  grid-area: stop;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.stopIcon {
+  width: 20px;
+  height: 20px;
+  background: #14110f;
+  border-radius: 3px;
+}
