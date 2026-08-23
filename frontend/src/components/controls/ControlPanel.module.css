@@ -5,7 +5,7 @@
    the button itself (arrow rows/columns stay 66px, the middle stays 88px). */
 .floatingWrapper {
   --bg: #14110f;
-  --border: #2c2621;
+  --border: #4a3f36;
   --accent: #e08a2c;
   --text-muted: #9c8f80;
 
@@ -14,6 +14,12 @@
   /* Telemetry strip is 78px tall (+1px border) — sit above it with a gap. */
   bottom: 102px;
   z-index: 10;
+}
+
+/* Command Activity panel (CommandActivityPanel.module.css) is 320px tall
+   (+1px border) — sit above it with the same gap when it's expanded. */
+.floatingWrapperExpanded {
+  bottom: 344px;
 }
 
 .pad {
@@ -29,7 +35,7 @@
   gap: 9px;
   padding: 15px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 18px;
 }
 
@@ -41,7 +47,7 @@
   height: 66px;
   padding: 0;
   background: #1c1712;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 12px;
   color: var(--text-muted);
   cursor: pointer;

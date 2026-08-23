@@ -9,7 +9,7 @@ import { initSocketServer } from './socketServer.js';
 import { RobotSimulator } from '../simulation/robotSimulator.js';
 import { CommandManager } from '../commands/commandManager.js';
 import { COMMAND_STATES } from '../commands/commandStates.js';
-import { ACK_DELAY_MS, EXEC_DELAY_MS } from '../commands/constants.js';
+import { ACK_DELAY_MAX_MS, EXEC_DELAY_MAX_MS } from '../commands/constants.js';
 
 const BUFFER_MS = 40;
 
@@ -75,7 +75,7 @@ async function verifyCommandStartSuccess() {
   console.log('\n--- command:start with a valid type (FORWARD) ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -102,7 +102,7 @@ async function verifyCommandStartInvalidType() {
   console.log('\n--- command:start with an invalid type ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -124,7 +124,7 @@ async function verifyCommandStopWhileExecuting() {
   console.log('\n--- command:stop while EXECUTING ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -136,7 +136,7 @@ async function verifyCommandStopWhileExecuting() {
 
   // Wait past ACK + EXEC delays so the command has reached EXECUTING and
   // the robot has had time to actually move.
-  await wait(ACK_DELAY_MS + EXEC_DELAY_MS + BUFFER_MS + 150);
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS + 150);
   const positionBeforeStop = sim.getState().position;
   assert(
     positionBeforeStop.x !== 0 || positionBeforeStop.y !== 0,
@@ -171,7 +171,7 @@ async function verifyCommandStopWithNoActiveCommand() {
   console.log('\n--- command:stop with no active command ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -194,7 +194,7 @@ async function verifyCommandStopBeforeExecuting() {
   console.log('\n--- command:stop immediately, before EXECUTING ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -214,7 +214,7 @@ async function verifyCommandStopBeforeExecuting() {
   assert(sim.getState().heading === 0 && sim.getState().speed === 0, 'Robot never starts moving');
 
   // Wait past when ACK + EXEC would have fired if timers were not cancelled.
-  await wait(ACK_DELAY_MS + EXEC_DELAY_MS + BUFFER_MS * 2);
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS * 2);
   assert(commandManager.getActiveCommand() === null, 'Command never later reaches EXECUTING');
 
   client.close();
@@ -226,7 +226,7 @@ async function verifyCommandUpdateOrderOnStart() {
   console.log('\n--- command:update order on FORWARD (SENT -> ACKNOWLEDGED -> EXECUTING) ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -243,7 +243,7 @@ async function verifyCommandUpdateOrderOnStart() {
     'command:result returns SENT',
   );
 
-  await wait(ACK_DELAY_MS + EXEC_DELAY_MS + BUFFER_MS * 2);
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS * 2);
 
   assert(updates.length === 2, `Client received exactly 2 lifecycle updates (got ${updates.length})`);
   assert(updates[0]?.status === COMMAND_STATES.ACKNOWLEDGED, 'First command:update is ACKNOWLEDGED');
@@ -272,7 +272,7 @@ async function verifyCommandUpdateOnStopWhileExecuting() {
   console.log('\n--- command:update COMPLETED on stop while EXECUTING ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -285,7 +285,7 @@ async function verifyCommandUpdateOnStopWhileExecuting() {
   client.emit('command:start', { type: 'FORWARD' });
   await startResultPromise;
 
-  await wait(ACK_DELAY_MS + EXEC_DELAY_MS + BUFFER_MS * 2);
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS * 2);
   assert(
     updates.some((update) => update.status === COMMAND_STATES.EXECUTING),
     'Sanity check: EXECUTING update received before stop',
@@ -308,7 +308,7 @@ async function verifyCommandUpdateOnImmediateCancel() {
   console.log('\n--- command:update CANCELLED on immediate stop, never EXECUTING ---');
   const sim = new RobotSimulator();
   sim.start();
-  const commandManager = new CommandManager(sim);
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
   const { io, port } = await startTestServer(commandManager);
 
   const client = ioClient(`http://localhost:${port}`);
@@ -326,7 +326,7 @@ async function verifyCommandUpdateOnImmediateCancel() {
   await stopResultPromise;
 
   // Wait past when ACK + EXEC would have fired if timers were not cancelled.
-  await wait(ACK_DELAY_MS + EXEC_DELAY_MS + BUFFER_MS * 2);
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS * 2);
 
   assert(
     updates.length === 1 && updates[0]?.status === COMMAND_STATES.CANCELLED,
@@ -335,6 +335,270 @@ async function verifyCommandUpdateOnImmediateCancel() {
   assert(
     !updates.some((update) => update.status === COMMAND_STATES.EXECUTING),
     'Client never receives a command:update with EXECUTING',
+  );
+
+  client.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyFailedCommandBroadcastsUpdateAndHistory() {
+  console.log('\n--- A FAILED command reaches clients via command:update and command:history ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  // Deterministic failure so this test isn't flaky.
+  const commandManager = new CommandManager(sim, { failureProbability: 1 });
+  const { io, port } = await startTestServer(commandManager);
+
+  const client = ioClient(`http://localhost:${port}`);
+  await waitForEvent(client, 'connect');
+
+  const updatePromise = waitForEvent(client, 'command:update');
+  const startResultPromise = waitForEvent(client, 'command:result');
+  client.emit('command:start', { type: 'FORWARD' });
+  const startResult = await startResultPromise;
+  const update = await updatePromise;
+
+  assert(
+    update.id === startResult.command.id && update.status === COMMAND_STATES.FAILED,
+    '21. command:update reaches the client with status FAILED',
+  );
+
+  const reconnectClient = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyPromise = waitForEvent(reconnectClient, 'command:history');
+  reconnectClient.connect();
+  const freshHistory = await historyPromise;
+
+  assert(
+    freshHistory.some((entry) => entry.id === startResult.command.id && entry.status === COMMAND_STATES.FAILED),
+    '21. A new client\'s command:history includes the FAILED command automatically',
+  );
+
+  client.close();
+  reconnectClient.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyNewClientReceivesCommandHistory() {
+  console.log('\n--- command:history sent on connect ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  const client = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyPromise = waitForEvent(client, 'command:history');
+  client.connect();
+  const history = await historyPromise;
+
+  assert(Array.isArray(history) && history.length === 0, '1. A new client receives command:history (empty, no commands yet)');
+
+  client.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyCommandHistoryContainsPriorCommands() {
+  console.log('\n--- command:history contains commands created before connecting ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  // Created directly via CommandManager, before any socket client connects
+  // — simulates commands issued by an earlier client.
+  const first = commandManager.startCommand('FORWARD');
+  commandManager.stopActiveCommand();
+  const second = commandManager.startCommand('LEFT');
+  commandManager.stopActiveCommand();
+
+  const client = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyPromise = waitForEvent(client, 'command:history');
+  client.connect();
+  const history = await historyPromise;
+
+  console.log(history);
+  assert(history.length === 2, '2. History contains both pre-existing commands');
+  assert(
+    history[0].id === first.command.id && history[1].id === second.command.id,
+    '2. History preserves creation order and matches the actual command ids',
+  );
+  assert(
+    history[0].status === COMMAND_STATES.CANCELLED && history[1].status === COMMAND_STATES.CANCELLED,
+    '2. History reflects each command\'s final status',
+  );
+
+  client.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifySecondClientReceivesSameHistoryIndependently() {
+  console.log('\n--- Two clients each receive the same history independently ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  commandManager.startCommand('FORWARD');
+  commandManager.stopActiveCommand();
+
+  const clientA = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyAPromise = waitForEvent(clientA, 'command:history');
+  clientA.connect();
+  const historyA = await historyAPromise;
+
+  const clientB = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyBPromise = waitForEvent(clientB, 'command:history');
+  clientB.connect();
+  const historyB = await historyBPromise;
+
+  assert(historyA.length === 1 && historyB.length === 1, '3. Both clients receive the same single-entry history');
+  assert(historyA[0].id === historyB[0].id, '3. Both clients see the identical command id');
+
+  // Mutating the array/object one client received must not leak into what
+  // the other already has (each is its own emitted/serialized payload).
+  historyA[0].status = 'HACKED';
+  historyA.push({ id: 'injected' });
+  assert(
+    historyB.length === 1 && historyB[0].status !== 'HACKED',
+    '3. Mutating client A\'s received history does not affect client B\'s',
+  );
+
+  clientA.close();
+  clientB.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyCommandHistoryDoesNotBroadcast() {
+  console.log('\n--- command:history is NOT broadcast to already-connected clients ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  const clientA = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const firstHistoryPromise = waitForEvent(clientA, 'command:history');
+  clientA.connect();
+  await firstHistoryPromise;
+
+  let clientAHistoryEventCount = 1;
+  clientA.on('command:history', () => {
+    clientAHistoryEventCount += 1;
+  });
+
+  // A second client connecting must only affect that new client.
+  const clientB = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const historyBPromise = waitForEvent(clientB, 'command:history');
+  clientB.connect();
+  await historyBPromise;
+  await wait(50);
+
+  assert(
+    clientAHistoryEventCount === 1,
+    'Existing client does not receive another command:history when a new client connects',
+  );
+
+  clientA.close();
+  clientB.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyClearHistoryAcksUpdatedHistory() {
+  console.log('\n--- command:clear-history acks the updated (remaining) history ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  commandManager.startCommand('FORWARD');
+  commandManager.stopActiveCommand();
+  commandManager.startCommand('LEFT');
+  commandManager.stopActiveCommand();
+  assert(commandManager.getCommandHistory().length === 2, 'Sanity: two commands in history before clearing');
+
+  const client = ioClient(`http://localhost:${port}`);
+  await waitForEvent(client, 'connect');
+
+  const ackPromise = new Promise((resolve) => client.emit('command:clear-history', resolve));
+  const acked = await ackPromise;
+
+  assert(Array.isArray(acked) && acked.length === 0, '18. Ack callback receives the updated (empty) history');
+  assert(commandManager.getCommandHistory().length === 0, '18. Backend history is actually cleared, not just the client-side view');
+
+  client.close();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyClearHistoryDoesNotAffectActiveCommand() {
+  console.log('\n--- command:clear-history does not affect an active command ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  commandManager.startCommand('FORWARD');
+  commandManager.stopActiveCommand();
+  const active = commandManager.startCommand('RIGHT');
+  assert(active.success, 'Sanity: a second command is active');
+
+  const client = ioClient(`http://localhost:${port}`);
+  await waitForEvent(client, 'connect');
+
+  const ackPromise = new Promise((resolve) => client.emit('command:clear-history', resolve));
+  const acked = await ackPromise;
+
+  assert(
+    acked.length === 1 && acked[0].id === active.command.id,
+    '19. Ack history keeps the active command, drops only completed/cancelled ones',
+  );
+  assert(
+    commandManager.getActiveCommand()?.id === active.command.id,
+    '19. Active command is still tracked internally after clearing',
+  );
+
+  await wait(ACK_DELAY_MAX_MS + EXEC_DELAY_MAX_MS + BUFFER_MS * 2);
+  assert(
+    commandManager.getActiveCommand()?.status === COMMAND_STATES.EXECUTING,
+    '19. Active command continues its lifecycle normally after the clear',
+  );
+
+  client.close();
+  commandManager.stopActiveCommand();
+  sim.stop();
+  await stopTestServer(io);
+}
+
+async function verifyReconnectAfterClearDoesNotRestoreHistory() {
+  console.log('\n--- Reconnecting after a clear does not restore the cleared commands ---');
+  const sim = new RobotSimulator();
+  sim.start();
+  const commandManager = new CommandManager(sim, { failureProbability: 0 });
+  const { io, port } = await startTestServer(commandManager);
+
+  commandManager.startCommand('FORWARD');
+  commandManager.stopActiveCommand();
+
+  const client = ioClient(`http://localhost:${port}`, { autoConnect: false });
+  const firstHistoryPromise = waitForEvent(client, 'command:history');
+  client.connect();
+  const firstHistory = await firstHistoryPromise;
+  assert(firstHistory.length === 1, 'Sanity: client receives the one pre-existing command on first connect');
+
+  await new Promise((resolve) => client.emit('command:clear-history', resolve));
+
+  client.disconnect();
+  const reconnectHistoryPromise = waitForEvent(client, 'command:history');
+  client.connect();
+  const reconnectHistory = await reconnectHistoryPromise;
+
+  assert(
+    Array.isArray(reconnectHistory) && reconnectHistory.length === 0,
+    '20. Reconnecting after a clear receives an empty history, not the cleared commands',
   );
 
   client.close();
@@ -352,6 +616,14 @@ async function run() {
   await verifyCommandUpdateOrderOnStart();
   await verifyCommandUpdateOnStopWhileExecuting();
   await verifyCommandUpdateOnImmediateCancel();
+  await verifyNewClientReceivesCommandHistory();
+  await verifyCommandHistoryContainsPriorCommands();
+  await verifySecondClientReceivesSameHistoryIndependently();
+  await verifyCommandHistoryDoesNotBroadcast();
+  await verifyClearHistoryAcksUpdatedHistory();
+  await verifyClearHistoryDoesNotAffectActiveCommand();
+  await verifyReconnectAfterClearDoesNotRestoreHistory();
+  await verifyFailedCommandBroadcastsUpdateAndHistory();
 
   console.log('\nVerification complete.');
 }

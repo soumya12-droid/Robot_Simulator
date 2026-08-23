@@ -1,0 +1,189 @@
+/* Colors mirror frontend/src/styles/theme.js / TopBar.module.css /
+   TelemetryStrip.module.css. TopBar and TelemetryStrip are each 78px tall
+   (+1px border) — the panel's top/bottom are inset to seam flush against
+   them without overlapping either. */
+.toggleButton {
+  --bg: #14110f;
+  --border: #4a3f36;
+  --accent: #e08a2c;
+  --text-muted: #9c8f80;
+
+  position: fixed;
+  left: 24px;
+  /* TopBar is 78px tall (+1px border) — sit just below it with a gap. */
+  top: 95px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.toggleButton:hover {
+  color: #f2ece2;
+  border-color: var(--accent);
+}
+
+.panel {
+  --bg: #14110f;
+  --border: #4a3f36;
+  --accent: #e08a2c;
+  --healthy: #5c8a4a;
+  --inactive: #6b6560;
+  --text: #f2ece2;
+  --text-muted: #9c8f80;
+
+  position: fixed;
+  left: 0;
+  top: 79px;
+  bottom: 79px;
+  z-index: 15;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(20, 17, 15, 0.94);
+  backdrop-filter: blur(6px);
+  border-right: 1.5px solid var(--border);
+  border-radius: 0 12px 12px 0;
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  overflow: hidden;
+}
+
+/* Same header sizing as CommandActivityPanel.module.css (56px, 0 20px
+   padding, 1.5px border-bottom) for a consistent panel language. */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+
+.closeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  color: var(--text);
+}
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+
+.sectionTitle {
+  display: block;
+  margin-top: 14px;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 16px;
+}
+
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rowValue {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statusDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.statusDotConnected {
+  background: var(--healthy);
+}
+
+.statusDotDisconnected {
+  background: var(--inactive);
+}
+
+.connectionText {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.badge {
+  padding: 3px 9px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  background: rgba(224, 138, 44, 0.14);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.batteryValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.batteryBarTrack {
+  width: 60px;
+  height: 6px;
+  background: #1c1712;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.batteryBarFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

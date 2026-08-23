@@ -3,7 +3,7 @@
    Sizing is scaled 1.4x from the original compact pass. */
 .topBar {
   --bg: #14110f;
-  --border: #2c2621;
+  --border: #4a3f36;
   --accent: #e08a2c;
   --healthy: #5c8a4a;
   --inactive: #6b6560;
@@ -17,7 +17,7 @@
   height: 78px;
   padding: 0 28px;
   background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
   color: var(--text);
   font-family:
     system-ui,
@@ -132,7 +132,7 @@
   width: 39px;
   height: 39px;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   background: transparent;
   color: var(--text-muted);

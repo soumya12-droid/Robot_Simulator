@@ -34,7 +34,7 @@ function TelemetrySection({ icon, label, value }) {
   );
 }
 
-export function TelemetryStrip() {
+export function TelemetryStrip({ onExpand }) {
   const robot = useRobotStore((state) => state.robot);
   const battery = robot?.battery ?? 0;
 
@@ -66,7 +66,7 @@ export function TelemetryStrip() {
         />
       </div>
 
-      <button type="button" className={styles.expandButton} aria-label="Expand telemetry details">
+      <button type="button" className={styles.expandButton} aria-label="Expand telemetry details" onClick={onExpand}>
         <ChevronUpIcon className={styles.expandIcon} />
       </button>
     </footer>

@@ -4,23 +4,47 @@
 import { io } from 'socket.io-client';
 import { useRobotStore } from '../state/robotStore.js';
 
+// connectionStatus reflects telemetry health, not the raw transport: a
+// connected socket with no telemetry (e.g. backend still starting up, or
+// silently stalled) must not read as CONNECTED, and a burst of missed
+// telemetry ticks must not immediately read as DISCONNECTED either.
+const TELEMETRY_TIMEOUT_MS = 1000;
+
 export function createRobotSocketClient(url, options = {}) {
   const socket = io(url, { autoConnect: false, ...options });
+  let telemetryTimeoutId = null;
 
-  socket.on('connect', () => {
-    useRobotStore.getState().setConnectionStatus('CONNECTED');
-  });
+  const clearTelemetryTimeout = () => {
+    if (telemetryTimeoutId !== null) {
+      clearTimeout(telemetryTimeoutId);
+      telemetryTimeoutId = null;
+    }
+  };
+
+  const resetTelemetryTimeout = () => {
+    clearTelemetryTimeout();
+    telemetryTimeoutId = setTimeout(() => {
+      useRobotStore.getState().setConnectionStatus('DISCONNECTED');
+    }, TELEMETRY_TIMEOUT_MS);
+  };
 
   socket.on('disconnect', () => {
+    clearTelemetryTimeout();
     useRobotStore.getState().setConnectionStatus('DISCONNECTED');
   });
 
   socket.on('robot:telemetry', (telemetry) => {
     useRobotStore.getState().setRobotTelemetry(telemetry);
+    useRobotStore.getState().setConnectionStatus('CONNECTED');
+    resetTelemetryTimeout();
   });
 
   socket.on('command:update', (command) => {
     useRobotStore.getState().setCommand(command);
+  });
+
+  socket.on('command:history', (history) => {
+    useRobotStore.getState().setCommandHistory(history);
   });
 
   return {
@@ -29,5 +53,14 @@ export function createRobotSocketClient(url, options = {}) {
     disconnect: () => socket.disconnect(),
     startCommand: (type) => socket.emit('command:start', { type }),
     stopCommand: () => socket.emit('command:stop'),
+    // Ack-based: only updates the store once the backend confirms the
+    // clear, never optimistically.
+    clearCommandHistory: () =>
+      new Promise((resolve) => {
+        socket.emit('command:clear-history', (history) => {
+          useRobotStore.getState().clearCommandHistory(history);
+          resolve(history);
+        });
+      }),
   };
 }

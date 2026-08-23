@@ -31,6 +31,8 @@ function run() {
     'command starts with null id/type/status',
   );
   assert(initial.connectionStatus === 'DISCONNECTED', "frontend connectionStatus starts 'DISCONNECTED'");
+  assert(initial.lastCommandUpdateAt === null, 'lastCommandUpdateAt starts null');
+  assert(Array.isArray(initial.commandHistory) && initial.commandHistory.length === 0, 'commandHistory starts as an empty array');
 
   console.log('\n2. Telemetry update');
   const telemetry = {
@@ -60,11 +62,81 @@ function run() {
     startedAt: 1700000000200,
     completedAt: null,
   };
+  const beforeSetCommand = Date.now();
   useRobotStore.getState().setCommand(command);
+  const afterSetCommand = Date.now();
   const afterCommand = useRobotStore.getState();
   assert(afterCommand.command === command, 'command reflects the exact command object passed in');
   assert(afterCommand.command.status === 'EXECUTING', 'command.status updated');
   assert(afterCommand.robot === afterTelemetry.robot, 'robot state untouched by a command update');
+  assert(
+    afterCommand.lastCommandUpdateAt >= beforeSetCommand && afterCommand.lastCommandUpdateAt <= afterSetCommand,
+    'lastCommandUpdateAt stamped at the moment setCommand() is called',
+  );
+  assert(
+    afterCommand.commandHistory.length === 1 && afterCommand.commandHistory[0] === command,
+    'A new command id is appended to commandHistory',
+  );
+
+  console.log('\n3a. Lifecycle update on the same id upserts, never duplicates');
+  const acknowledgedThenExecuting = { ...command, status: 'COMPLETED', completedAt: 1700000000300 };
+  useRobotStore.getState().setCommand(acknowledgedThenExecuting);
+  const afterUpsert = useRobotStore.getState();
+  assert(afterUpsert.commandHistory.length === 1, 'Same id updates the existing entry, not a new one');
+  assert(
+    afterUpsert.commandHistory[0] === acknowledgedThenExecuting && afterUpsert.commandHistory[0].status === 'COMPLETED',
+    'The existing history entry reflects the latest status',
+  );
+
+  console.log('\n3b2. A second, different command id appends and preserves order');
+  const secondCommand = {
+    id: 'def-456',
+    type: 'LEFT',
+    status: 'SENT',
+    createdAt: 1700000001000,
+    acknowledgedAt: null,
+    startedAt: null,
+    completedAt: null,
+  };
+  useRobotStore.getState().setCommand(secondCommand);
+  const afterSecond = useRobotStore.getState();
+  assert(
+    afterSecond.commandHistory.length === 2 &&
+      afterSecond.commandHistory[0].id === 'abc-123' &&
+      afterSecond.commandHistory[1] === secondCommand,
+    'commandHistory preserves chronological (creation) order: first command stays first, new one appended',
+  );
+
+  console.log('\n3c. setCommandHistory() fully replaces the array');
+  const fullHistory = [
+    { id: 'h1', type: 'FORWARD', status: 'COMPLETED', createdAt: 1, acknowledgedAt: 2, startedAt: 3, completedAt: 4 },
+    { id: 'h2', type: 'RIGHT', status: 'CANCELLED', createdAt: 5, acknowledgedAt: null, startedAt: null, completedAt: 6 },
+  ];
+  useRobotStore.getState().setCommandHistory(fullHistory);
+  const afterHistoryLoad = useRobotStore.getState();
+  assert(
+    afterHistoryLoad.commandHistory === fullHistory && afterHistoryLoad.commandHistory.length === 2,
+    'setCommandHistory() replaces commandHistory wholesale (used for the command:history sync on connect)',
+  );
+  assert(
+    afterHistoryLoad.command === afterSecond.command,
+    'setCommandHistory() does not touch the latest command field',
+  );
+
+  console.log('\n3d. clearCommandHistory() replaces commandHistory without touching command');
+  useRobotStore.getState().clearCommandHistory([]);
+  const afterClear = useRobotStore.getState();
+  assert(afterClear.commandHistory.length === 0, 'clearCommandHistory([]) empties commandHistory');
+  assert(afterClear.command === afterHistoryLoad.command, 'clearCommandHistory() does not touch the latest command field');
+
+  console.log('\n3b. lastCommandUpdateAt unaffected by telemetry');
+  const lastCommandUpdateAtBefore = useRobotStore.getState().lastCommandUpdateAt;
+  useRobotStore.getState().setRobotTelemetry({ ...telemetry, position: { x: 9, y: 9 } });
+  const afterExtraTelemetry = useRobotStore.getState();
+  assert(
+    afterExtraTelemetry.lastCommandUpdateAt === lastCommandUpdateAtBefore,
+    'lastCommandUpdateAt does not change from a telemetry-only update',
+  );
 
   console.log('\n4. Connection status update');
   useRobotStore.getState().setConnectionStatus('CONNECTED');
@@ -75,7 +147,8 @@ function run() {
     "frontend connectionStatus updates to 'RECONNECTING'",
   );
   assert(
-    useRobotStore.getState().robot === afterCommand.robot && useRobotStore.getState().command === afterCommand.command,
+    useRobotStore.getState().robot === afterExtraTelemetry.robot &&
+      useRobotStore.getState().command === afterSecond.command,
     'robot/command state untouched by a connection status update',
   );
 

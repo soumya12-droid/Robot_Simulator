@@ -56,9 +56,11 @@ function StopButton() {
   );
 }
 
-export function ControlPanel() {
+export function ControlPanel({ isBottomPanelExpanded = false }) {
   return (
-    <div className={styles.floatingWrapper}>
+    <div
+      className={`${styles.floatingWrapper} ${isBottomPanelExpanded ? styles.floatingWrapperExpanded : ''}`}
+    >
       <div className={styles.pad}>
         {DIRECTIONS.map(({ type, rotate, className }) => (
           <DirectionButton key={type} type={type} rotate={rotate} className={className} />

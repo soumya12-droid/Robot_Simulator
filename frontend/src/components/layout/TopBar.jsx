@@ -1,21 +1,27 @@
-// Minimal top bar: branding, connection status, mission context. Values are
-// accepted as props (with sensible defaults) so a parent can later wire
-// connectionStatus straight from useRobotStore without changing this file.
+// Minimal top bar: branding, connection status, mission context.
+import { useEffect, useState } from 'react';
+import { useRobotStore } from '../../state/robotStore.js';
 import styles from './TopBar.module.css';
 import { SunIcon, SettingsIcon } from './icons.jsx';
 
-// Static for now (per phase scope) — swap for a ticking clock later by
-// calling this on an interval instead of once at render.
 function formatClockTime(date) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
-export function TopBar({
-  connectionStatus = 'CONNECTED',
-  latencyMs = 42,
-  robotName = 'SOLAR-BOT 01',
-  time = formatClockTime(new Date()),
-}) {
+function useLiveClock() {
+  const [time, setTime] = useState(() => formatClockTime(new Date()));
+
+  useEffect(() => {
+    const intervalId = setInterval(() => setTime(formatClockTime(new Date())), 1000);
+    return () => clearInterval(intervalId);
+  }, []);
+
+  return time;
+}
+
+export function TopBar({ latencyMs = 42, robotName = 'SOLAR-BOT 01' }) {
+  const connectionStatus = useRobotStore((state) => state.connectionStatus);
+  const time = useLiveClock();
   const isConnected = connectionStatus === 'CONNECTED';
 
   return (

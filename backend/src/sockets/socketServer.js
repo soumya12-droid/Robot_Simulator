@@ -18,6 +18,10 @@ export function initSocketServer(httpServer, corsOrigin, commandManager) {
   io.on('connection', (socket) => {
     console.log(`[socket] client connected: ${socket.id}`);
 
+    // Sent only to this socket, not broadcast — every other connected
+    // client already has whatever history it received on its own connect.
+    socket.emit('command:history', commandManager?.getCommandHistory() ?? []);
+
     socket.on('command:start', (payload) => {
       const result = commandManager.startCommand(payload?.type);
       socket.emit('command:result', result);
@@ -26,6 +30,15 @@ export function initSocketServer(httpServer, corsOrigin, commandManager) {
     socket.on('command:stop', () => {
       const result = commandManager.stopActiveCommand();
       socket.emit('command:result', result);
+    });
+
+    // Ack-based response (not broadcast) — only the requesting client needs
+    // the updated history, same as the connect-time command:history sync.
+    socket.on('command:clear-history', (ack) => {
+      const history = commandManager.clearHistory();
+      if (typeof ack === 'function') {
+        ack(history);
+      }
     });
 
     socket.on('disconnect', () => {

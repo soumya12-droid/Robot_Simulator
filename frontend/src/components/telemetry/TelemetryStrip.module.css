@@ -5,7 +5,7 @@
    pass, matching TopBar. */
 .strip {
   --bg: #14110f;
-  --border: #2c2621;
+  --border: #4a3f36;
   --accent: #e08a2c;
   --text: #f2ece2;
   --text-muted: #9c8f80;
@@ -20,7 +20,7 @@
   height: 78px;
   padding: 0 28px;
   background: var(--bg);
-  border-top: 1px solid var(--border);
+  border-top: 1.5px solid var(--border);
   border-bottom-left-radius: 12px;
   border-bottom-right-radius: 12px;
   color: var(--text);
@@ -82,7 +82,7 @@
 
 .separator {
   flex-shrink: 0;
-  width: 1px;
+  width: 1.5px;
   margin: 17px 0;
   background: var(--border);
 }
@@ -96,7 +96,7 @@
   height: 45px;
   align-self: center;
   margin-left: 22px;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   background: transparent;
   color: var(--text-muted);

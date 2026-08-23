@@ -26,11 +26,38 @@ const initialCommandState = {
 export const useRobotStore = create((set) => ({
   robot: initialRobotState,
   command: initialCommandState,
+  // Every command the backend has told us about, oldest first. Loaded in
+  // full on command:history (see sockets/socketClient.js), then kept in
+  // sync by setCommand: a command:update with an id already in this array
+  // replaces that entry in place, a new id is appended — never duplicated.
+  commandHistory: [],
   // The frontend's own Socket.IO connection status — distinct from
   // robot.connectionStatus, which mirrors the backend's simulated link.
+  // Driven by telemetry health (see sockets/socketClient.js), not just the
+  // raw Socket.IO connect/disconnect events.
   connectionStatus: 'DISCONNECTED',
+  // Timestamp of the most recent command:update (ACKNOWLEDGED/EXECUTING/
+  // COMPLETED/CANCELLED) receipt — distinct from robot.lastUpdated, which
+  // changes on every telemetry tick.
+  lastCommandUpdateAt: null,
 
   setRobotTelemetry: (telemetry) => set({ robot: telemetry }),
-  setCommand: (command) => set({ command }),
+  setCommand: (command) =>
+    set((state) => {
+      const existingIndex = state.commandHistory.findIndex((entry) => entry.id === command.id);
+      const commandHistory =
+        existingIndex === -1
+          ? [...state.commandHistory, command]
+          : state.commandHistory.map((entry, index) => (index === existingIndex ? command : entry));
+
+      return { command, commandHistory, lastCommandUpdateAt: Date.now() };
+    }),
+  // Full replace — used only for the one-time command:history sync on
+  // connect. Subsequent updates go through setCommand's upsert instead.
+  setCommandHistory: (commandHistory) => set({ commandHistory }),
+  // Applies the backend's post-clear history (see sockets/socketClient.js
+  // clearCommandHistory) — called only once the backend confirms, never
+  // optimistically.
+  clearCommandHistory: (commandHistory) => set({ commandHistory }),
   setConnectionStatus: (connectionStatus) => set({ connectionStatus }),
 }));
