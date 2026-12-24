@@ -2,8 +2,6 @@
 
 A real-time robot control and monitoring console for a simulated solar-farm maintenance rover. An operator drives the rover with manual controls while watching it move inside a live 3D scene, with telemetry, command lifecycle, and connection health all surfaced in real time.
 
-Built for the Team Lambda technical hiring challenge (Option 1: Frontend/App-heavy real-time robot control & monitoring application).
-
 ## Features
 
 - **Manual drive controls** — a D-pad (Forward/Backward/Left/Right) sends movement commands over the socket; press-and-hold keeps the rover moving, release stops it.
@@ -129,13 +127,11 @@ The frontend and backend are separate processes talking over Socket.IO, but on l
 
 That's the *simulated* unreliability, layered on top of a real link. Separately, the Latency figure shown in the UI is not simulated at all — it's a genuine round trip: the client stamps a timestamp, emits `ping:latency`, and the backend just acks it immediately (see `socketServer.js`); elapsed time on ack receipt is the real number, re-measured every 3 seconds and reset to `—` on disconnect. Likewise, Command Failure Rate in the System Status panel isn't a knob or a copy of `COMMAND_FAILURE_PROBABILITY` — it's counted directly from real command history (`FAILED` ÷ total), so it only reflects failures that actually happened in this session.
 
-## Known limitations and trade-offs
+## Known limitations
 
-- **Single global rover, single active command** — there's one `RobotSimulator` and one `CommandManager` instance for the whole backend process. This is a single-operator console, not a multi-tenant fleet dashboard; adding more rovers would mean keying everything by robot ID instead of assuming one.
-- **No persistence** — command history and rover state live in memory and reset on backend restart. Fine for a live console, not fine if you need an audit trail that survives a deploy.
-- **No auth** — anyone who can reach the socket can drive the rover. Out of scope for this challenge, but the first thing I'd add before this touched a real device.
-- **No automated CI test suite** — verification is the `verify.js` scripts described above, run manually. They're thorough (assert-per-behavior, isolated instances per scenario) but there's no test runner, coverage report, or CI gate wired up yet.
-- **Failure path is not directly controllable from the UI** — command failure is probabilistic (5% by default). The backend behavior is covered deterministically in verification scripts, but triggering and demonstrating a `FAILED` command through the UI requires repeated commands or a development-only configuration override. A debug control would make this easier to demo.
-
-- **No camera modes / limited 3D polish** — the 3D scene renders the rover and its live position/heading, but extras like Follow/Orbit/Overhead camera switching weren't built out.
-- **Unbounded in-memory history** — `CommandManager` never trims `#history`, so a very long-running session would keep accumulating command records until the "Clear" button is used. Not a problem at demo scale, would need a cap or pagination for a long-lived deployment.
+- **Single rover, single operator** — one simulator and one active command per backend process; supporting a fleet would mean keying state by robot ID.
+- **No persistence** — command history and rover state live in memory (uncapped) and reset when the backend restarts.
+- **No auth** — anyone who can reach the socket can drive the rover.
+- **No automated tests or CI** — verification is the manually run `verify.js` scripts described above.
+- **Failures can't be triggered from the UI** — they're probabilistic (5% by default), so demonstrating one takes repeated commands or a config override.
+- **Basic 3D view** — no Follow/Orbit/Overhead camera modes.
